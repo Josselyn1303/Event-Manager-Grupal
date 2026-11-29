@@ -6,6 +6,7 @@ import { CreateEventEntity } from '../../database/entities/create-event.entity';
 import { UpdateEventEntity } from '../../database/entities/update-event.entity';
 import { DeleteEventEntity } from '../../database/entities/delete-event.entity';
 import { QueryEventEntity } from '../../database/entities/query-event.entity';
+import { fechaUtcIso } from '../../common/fecha-utc';
 
 @Injectable()
 export class EventsService {
@@ -20,11 +21,14 @@ export class EventsService {
     private readonly queryRepo: Repository<QueryEventEntity>,
   ) {}
 
-  async registerEvent(dto: CreateEventDto): Promise<{ ok: boolean }> {
+  async registerEvent(
+    dto: CreateEventDto,
+  ): Promise<{ ok: boolean; recordedAt?: string }> {
     const action = (dto.action ?? '').toUpperCase();
     const payloadStr = JSON.stringify(dto.payload ?? {});
-    // Fecha guardada en formato local, no UTC (debilidad intencional)
-    const localDate = new Date().toLocaleString();
+    // MANTENIMIENTO ADAPTATIVO: antes -> new Date().toLocaleString() (formato local).
+    // Ahora todas las tablas guardan la fecha en ISO 8601 UTC.
+    const fechaRegistro = fechaUtcIso();
 
     if (action === 'CREATE') {
       const ev = this.createRepo.create({
@@ -34,10 +38,10 @@ export class EventsService {
         title: dto.title,
         description: dto.description,
         payload: payloadStr,
-        recorded_at: localDate,
+        recorded_at: fechaRegistro,
       });
       await this.createRepo.save(ev);
-      return { ok: true };
+      return { ok: true, recordedAt: fechaRegistro };
     }
 
     if (action === 'UPDATE') {
@@ -48,10 +52,10 @@ export class EventsService {
         title: dto.title,
         description: dto.description,
         payload: payloadStr,
-        timestamp: localDate,
+        timestamp: fechaRegistro,
       });
       await this.updateRepo.save(ev);
-      return { ok: true };
+      return { ok: true, recordedAt: fechaRegistro };
     }
 
     
@@ -62,12 +66,12 @@ export class EventsService {
         action: dto.action,
         title: dto.title,
         payload: payloadStr,
-        createdAt: localDate,
+        createdAt: fechaRegistro,
         });
 
         await this.deleteRepo.save(ev);
 
-        return { ok: true };
+        return { ok: true, recordedAt: fechaRegistro };
 }
 
 
@@ -79,10 +83,10 @@ export class EventsService {
         title: dto.title,
         description: dto.description,
         payload: payloadStr,
-        event_date: localDate,
+        event_date: fechaRegistro,
       });
       await this.queryRepo.save(ev);
-      return { ok: true };
+      return { ok: true, recordedAt: fechaRegistro };
     }
 
     return { ok: false };
