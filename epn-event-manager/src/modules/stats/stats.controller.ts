@@ -9,4 +9,10 @@ export class StatsController {
   getStats() {
     return this.eventsService.getStats();
   }
+
+  /** MANTENIMIENTO PERFECTIVO: reporte nuevo con métricas de negocio. */
+  @Get('dashboard')
+  getDashboard() {
+    return this.eventsService.getDashboardReport();
+  }
 }
